@@ -1,4 +1,5 @@
-use iris_low_level_ir::shared::Program;
+use iris_low_level_ir::shared::*;
+use ruff::ast::*;
 
 #[derive(Debug, Clone)]
 pub struct PythonGeneralization {

@@ -23,17 +23,39 @@ impl<'a> EcmaCharacterization<'a> {
 
     pub fn trans_statement(&self, statement: &Statement) -> OxcStatement {
         match statement {
-            Statement::BlockStatement(block) => self.trans_block_statement(block),
+            Statement::BlockStatement(block) => {
+                OxcStatement::BlockStatement(self.builder.alloc(self.trans_block_statement(block)))
+            }
+            Statement::BreakStatement(_) => self.trans_break_statement(),
+            Statement::ContinueStatement(_) => self.trans_continue_statement(),
+            Statement::DebuggerStatement(_) => self.trans_debugger_statement(),
+            Statement::EmptyStatement(_) => self.trans_empty_statement(),
+            Statement::ExpressionStatement(expression_statement) => {
+                self.trans_expression_statement(expression_statement)
+            }
+            Statement::ForStatement(for_statement) => self.trans_for_statement(for_statement),
+            Statement::IfStatement(if_statement) => self.trans_if_statement(if_statement),
+            Statement::WhileStatement(while_statement) => {
+                self.trans_while_statement(while_statement)
+            }
+            Statement::ReturnStatement(return_statement) => {
+                self.trans_return_statement(return_statement)
+            }
+            Statement::TryStatement(try_statement) => self.trans_try_statement(try_statement),
+            Statement::ThrowStatement(throw_statement) => self.trans_throw_statement(throw_statement),
 
             Statement::VariableDeclaration(declaration) => OxcStatement::VariableDeclaration(
                 self.builder.alloc(self.trans_variable_declaration(declaration)),
+            ),
+            Statement::FunctionDeclaration(function) => OxcStatement::FunctionDeclaration(
+                self.builder.alloc(self.trans_function_declaration(function)),
             ),
             _ => unimplemented!(),
         }
     }
 
-    pub fn trans_block_statement(&self, block: &BlockStatement) -> OxcStatement {
-        self.builder.statement_block(
+    pub fn trans_block_statement(&self, block: &BlockStatement) -> oxc::ast::ast::BlockStatement {
+        self.builder.block_statement(
             SPAN,
             self.builder
                 .vec_from_iter(block.statements.iter().map(|stmt| self.trans_statement(stmt))),
@@ -819,6 +841,30 @@ impl<'a> EcmaCharacterization<'a> {
             SPAN,
             self.trans_string_literal(&directive.expression),
             self.builder.atom(directive.directive.as_str()),
+        )
+    }
+
+    pub fn trans_throw_statement(&self, throw_statement: &ThrowStatement) -> OxcStatement {
+        self.builder.statement_throw(SPAN, self.trans_expression(&throw_statement.argument))
+    }
+
+    pub fn trans_try_statement(&self, try_statement: &TryStatement) -> OxcStatement {
+        self.builder.statement_try(
+            SPAN,
+            self.trans_block_statement(&try_statement.block),
+            try_statement.handler.as_ref().map(|clause| {
+                self.builder.catch_clause(
+                    SPAN,
+                    clause.param.as_ref().map(|param| {
+                        self.builder.catch_parameter(SPAN, self.trans_binding_pattern(param))
+                    }),
+                    self.trans_block_statement(&clause.body),
+                )
+            }),
+            try_statement
+                .finalizer
+                .as_ref()
+                .map(|finalizer| self.builder.alloc(self.trans_block_statement(finalizer))),
         )
     }
 }

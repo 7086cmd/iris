@@ -4,7 +4,7 @@ use crate::shared::module_declarations::{
     ExportAllDeclaration, ExportDefaultDeclaration, ExportNamedDeclaration, ImportDeclaration,
 };
 use crate::shared::span::Span;
-use crate::shared::{Function, VariableDeclaration};
+use crate::shared::{BindingPattern, Function, VariableDeclaration};
 
 #[derive(Debug, Clone)]
 pub enum Statement {
@@ -104,7 +104,7 @@ pub struct TryStatement {
 #[derive(Debug, Clone)]
 pub struct CatchClause {
     pub span: Span,
-    pub param: Expression,
+    pub param: Option<BindingPattern>,
     pub body: BlockStatement,
 }
 
